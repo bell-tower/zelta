@@ -10,6 +10,7 @@ import (
 
 	"zelta.space/internal/app"
 	"zelta.space/internal/config"
+	"zelta.space/internal/endpoint"
 	"zelta.space/internal/logging"
 )
 
@@ -396,14 +397,22 @@ func atoi(s string) int {
 	return n
 }
 
-// selected reports whether the operands select the job. Operands match the
-// site, host, host key, source, target, source endpoint, or source leaf.
+// names returns the operands that select the job: its site, host, host key,
+// source, target, source endpoint, source leaf, target dataset, and target
+// leaf.
+func (j *Job) names() []string {
+	leaf := j.Source[strings.LastIndexByte(j.Source, '/')+1:]
+	tds := endpoint.Parse(j.Target, "", "").DS
+	tleaf := tds[strings.LastIndexByte(tds, '/')+1:]
+	return []string{j.Site, j.Host, j.SourceRemote, j.Source, j.Target, j.SourceEndpoint(), leaf, tds, tleaf}
+}
+
+// selected reports whether the operands select the job.
 func (p *parser) selected(j *Job) bool {
 	if len(p.operands) == 0 {
 		return true
 	}
-	leaf := j.Source[strings.LastIndexByte(j.Source, '/')+1:]
-	for _, c := range []string{j.Site, j.Host, j.SourceRemote, j.Source, j.Target, j.SourceEndpoint(), leaf} {
+	for _, c := range j.names() {
 		if c != "" && p.operands[c] {
 			return true
 		}

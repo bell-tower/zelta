@@ -147,6 +147,9 @@ These changes make runs faster without changing their results.
   sorted by name (Zelta 1.2 printed them in hash order).
 - Policy import loops are detected even when paths are spelled differently
   (`a` and `./a`).
+- `zelta policy` operands match the target dataset without its host prefix
+  and the target leaf, as documented (Zelta 1.2 matched only the full target
+  endpoint).
 - As in Zelta 1.2, `--rotate` and `-R` given to `zelta policy` do not change
   the verb of its jobs, which always run as `zelta backup`.
 - `zelta report` quotes dataset names containing spaces correctly.

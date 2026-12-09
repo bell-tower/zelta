@@ -338,12 +338,9 @@ func Objects(path string) []string {
 		add(s)
 	}
 	for _, j := range p.all {
-		add(j.Host)
-		add(j.SourceRemote)
-		add(j.Source)
-		add(j.Target)
-		add(j.SourceEndpoint())
-		add(j.Source[strings.LastIndexByte(j.Source, '/')+1:])
+		for _, n := range j.names() {
+			add(n)
+		}
 	}
 	out := make([]string, 0, len(seen))
 	for s := range seen {

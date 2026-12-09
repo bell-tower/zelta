@@ -232,6 +232,7 @@ DAL:
   db2:
   - zroot/db
   - zroot/notarget
+  - zroot/sylve/vm7: bk:tank/Backups/wynfs
 `
 
 func TestOperandMatching(t *testing.T) {
@@ -247,6 +248,10 @@ func TestOperandMatching(t *testing.T) {
 		"www":                     1,
 		"db":                      2,
 		"user@web1.example:zroot": 0,
+		"tank/Backups/wynfs":      1,
+		"wynfs":                   1,
+		"tank/db":                 1,
+		"tank/Backups/db":         1,
 	}
 	for op, want := range tests {
 		tr := newRT(map[string]string{"CONFIG": path, "DRYRUN": "1", "NO_HEADER": "1"})
@@ -514,7 +519,8 @@ func TestObjects(t *testing.T) {
 	path := writeConf(t, selectConf+"  BOGUS: x\n  host2:\n  - zroot/x: y\n", nil)
 	got := Objects(path)
 	for _, want := range []string{"NYC", "DAL", "web1.example", "user@web1.example", "db1", "zroot/db", "other:tank/db",
-		"bk:tank/Backups/www", "user@web1.example:zroot/jail/www", "www", "db", "notarget", "host2", "y"} {
+		"bk:tank/Backups/www", "user@web1.example:zroot/jail/www", "www", "db", "notarget", "host2", "y",
+		"tank/Backups/wynfs", "wynfs"} {
 		i := sort.SearchStrings(got, want)
 		if i >= len(got) || got[i] != want {
 			t.Errorf("Objects missing %q: %v", want, got)
