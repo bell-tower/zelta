@@ -100,6 +100,8 @@ Replication direction determines where the **stream pipeline** runs:
 
 ### Restricting backup access to the bastion
 
+**Use SSH restrictions in addition to `zfs allow`.** On each endpoint, delegate only the permissions the backup user needs on the datasets it backs up or receives. SSH restrictions further limit where a key can be used and which commands it can run.
+
 If **every SSH connection must originate on the bastion**, use proxy mode and restrict the backup keys on both hosts with `from="BASTION_IP"` in `authorized_keys`. No agent forwarding is needed.
 
 To **keep the stream off the bastion**, use pull and give the target a narrower path to the source. For example, on the source, use separate `authorized_keys` entries for the bastion and the target:
@@ -109,7 +111,7 @@ from="192.0.2.10",restrict ssh-ed25519 AAAA... bastion
 from="192.0.2.20",restrict,command="/usr/local/libexec/zelta-send-only" ssh-ed25519 AAAA... pull
 ```
 
-Here `.10` is the bastion and `.20` is the target, as seen by the source. `restrict` disables forwarding and PTY allocation but **does not limit commands**. The first key can run commands as the backup user. Limit that user's ZFS permissions to the intended datasets.
+Here `.10` is the bastion and `.20` is the target, as seen by the source. `restrict` disables forwarding and PTY allocation but **does not limit commands**. The first key can run commands as the backup user.
 
 `zelta-send-only` is a site-supplied wrapper. It must validate the requested operation, flags and dataset arguments in `SSH_ORIGINAL_COMMAND` and execute `zfs send` with validated arguments. Never pass a prefix-matched command to `eval` or `sh -c`. For push, apply the equivalent restriction on the target for `zfs recv` (the spelling Zelta uses).
 
