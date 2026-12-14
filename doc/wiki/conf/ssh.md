@@ -88,27 +88,34 @@ A Zelta Bastion is a dedicated, locked-down system that orchestrates replication
 
 ### Understanding Replication Direction
 
-Zelta's default behavior is **pull replication**: the target system pulls data from the source. This means:
+For a routine `zelta backup` between two remote hosts, the bastion contacts **both** endpoints directly. It runs `zfs get` and `zfs list` to plan the backup. It may also run `zfs snapshot` on the source, `zfs create` for missing parents on the target, and `zfs bookmark` on the source if you enable `--bookmark`.
 
-- The target must be able to SSH to the source
-- The source needs `send` permissions
-- The target needs `receive` permissions
+Replication direction determines where the **stream pipeline** runs:
 
-When running from a bastion where both source and target are remote, you have three options:
+| Mode | Pipeline runs on | SSH command requested on the second hop |
+| --- | --- | --- |
+| Pull (default) | Target | Target → source: `zfs send …` |
+| Push (`--push`) | Source | Source → target: `zfs recv …` |
+| Proxy (`--sync-direction=0`) | Bastion | None. The stream passes through the bastion. |
 
-1. **Pull (default)**: Bastion SSHs to target, target SSHs to source
-2. **Push (`--push`)**: Bastion SSHs to source, source SSHs to target
-3. **Proxy (`--sync-direction=0`)**: Bastion SSHs to both, data flows through bastion
+### Restricting backup access to the bastion
 
-For most scenarios, pull replication with agent forwarding (described below) provides the best balance of security and performance.
+If **every SSH connection must originate on the bastion**, use proxy mode and restrict the backup keys on both hosts with `from="BASTION_IP"` in `authorized_keys`. No agent forwarding is needed.
+
+To **keep the stream off the bastion**, use pull and give the target a narrower path to the source. For example, on the source, use separate `authorized_keys` entries for the bastion and the target:
+
+```
+from="192.0.2.10",restrict ssh-ed25519 AAAA... bastion
+from="192.0.2.20",restrict,command="/usr/local/libexec/zelta-send-only" ssh-ed25519 AAAA... pull
+```
+
+Here `.10` is the bastion and `.20` is the target, as seen by the source. `restrict` disables forwarding and PTY allocation but **does not limit commands**. The first key can run commands as the backup user. Limit that user's ZFS permissions to the intended datasets.
+
+`zelta-send-only` is a site-supplied wrapper. It must validate the requested operation, flags and dataset arguments in `SSH_ORIGINAL_COMMAND` and execute `zfs send` with validated arguments. Never pass a prefix-matched command to `eval` or `sh -c`. For push, apply the equivalent restriction on the target for `zfs recv` (the spelling Zelta uses).
 
 ### SSH Agent Forwarding: The Secret Sauce
 
-Agent forwarding allows the bastion's SSH credentials to be used by remote systems without copying keys to those systems. This is how you achieve a fully locked-down bastion with **no SSH keys stored on replication partners**.
-
-Here's what makes this remarkable: your source and target systems can authenticate to each other using your bastion's credentials, but they never have access to the private key itself. The bastion can be an OpenBSD system with minimal attack surface, and your replication partners only need non-destructive ZFS permissions.
-
-This keeps private keys on the bastion instead of copying them to replication partners.
+Agent forwarding keeps private keys on the bastion, but the host with access to the forwarded socket can use the agent while connected. Forward a dedicated backup agent only to the host that initiates the second hop: the target for pull, or the source for push.
 
 ### Configuring Agent Forwarding
 
@@ -117,14 +124,7 @@ This keeps private keys on the bastion instead of copying them to replication pa
 Add to `~/.ssh/config`:
 
 ```
-Host source target
-  ForwardAgent yes
-```
-
-Or for all hosts:
-
-```
-Host *
+Host target
   ForwardAgent yes
 ```
 
@@ -137,7 +137,7 @@ ssh-add ~/.ssh/id_ed25519
 
 #### On Replication Partners
 
-Edit `/etc/ssh/sshd_config` on both source and target systems:
+For pull, check `/etc/ssh/sshd_config` on the target. If the bastion's key there uses `restrict`, add `agent-forwarding` to that key's options to permit forwarding.
 
 ```
 Match User backupuser
@@ -163,21 +163,13 @@ The key test is verifying that the target can reach the source using your bastio
 
 **For pull replication** (target pulls from source):
 
-From your bastion, SSH to the target and then to the source:
+From the bastion, test the second hop with a dry-run send of an existing snapshot:
 
 ```sh
-ssh -J target source
+ssh backupuser@target 'ssh -o BatchMode=yes backupuser@source zfs send -n sink/dataset@existing'
 ```
 
-Or test the full chain:
-
-```sh
-ssh backupuser@target
-# Now from the target:
-ssh backupuser@source
-```
-
-If this succeeds, your agent forwarding is working correctly.
+This tests the target's ability to request a send without transferring data. `ssh -J target source` instead runs the SSH client on the bastion.
 
 **Test with Zelta:**
 
@@ -185,7 +177,7 @@ If this succeeds, your agent forwarding is working correctly.
 zelta match backupuser@source:sink/dataset backupuser@target:tank/Backups/dataset
 ```
 
-If `zelta match` can compare the dataset trees, your SSH configuration is correct and you're ready to replicate.
+`zelta match` tests the bastion's direct access to both dataset trees. It does not exercise the second hop or test receive permissions.
 
 ## Network Line-of-Sight and Jump Hosts
 
@@ -281,7 +273,6 @@ Host *
   KexAlgorithms curve25519-sha256,ecdh-sha2-nistp256
   MACs umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com
   Compression no
-  ForwardAgent yes
 
 # Internal network via jump host
 Host *.internal
@@ -296,6 +287,7 @@ Host source
 Host target
   Hostname target.internal
   User backupuser
+  ForwardAgent yes
 ```
 
 ## Getting Help
