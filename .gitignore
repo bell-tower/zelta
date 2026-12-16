@@ -1,0 +1,19 @@
+# Build output
+/bin/
+/build/
+/dist/
+*.test
+coverage.out
+coverage.html
+
+# Test debris
+/test/.shellspec-local/
+/test/runners/test_generation/config/zelta_test_policy.conf
+/test/spec/helpers/golden/**/*.img
+
+# Editors and OS
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
