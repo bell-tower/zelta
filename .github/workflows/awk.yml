@@ -1,14 +1,20 @@
-name: ShellSpec Tests
+name: Zelta Awk ShellSpec Tests
 
+# Zelta Awk 1.2 lives in contrib/zelta-awk and runs its own suite, only when
+# it changes.
 on:
   push:
-    branches: [main, dev, "feature/**", "release/**"]
-    paths-ignore:
-      - "**.md"
+    branches: [main, merge/go-top, "release/**"]
+    paths:
+      - "contrib/zelta-awk/**"
+      - "!contrib/zelta-awk/**.md"
+      - ".github/workflows/awk.yml"
   pull_request:
-    branches: [main, dev, "release/**"]
-    paths-ignore:
-      - "**.md"    
+    paths:
+      - "contrib/zelta-awk/**"
+      - "!contrib/zelta-awk/**.md"
+      - ".github/workflows/awk.yml"
+  workflow_dispatch:
 
 env:
   SANDBOX_ZELTA_GOLD_PRUNE_SCEN_DIR: test/spec/helpers/golden/0200_prune
@@ -16,6 +22,9 @@ env:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: contrib/zelta-awk
 
     steps:
       - name: Checkout repository
@@ -26,7 +35,7 @@ jobs:
         uses: actions/cache@v4
         id: goldens
         with:
-          path: ${{ env.SANDBOX_ZELTA_GOLD_PRUNE_SCEN_DIR }}/*.img
+          path: contrib/zelta-awk/${{ env.SANDBOX_ZELTA_GOLD_PRUNE_SCEN_DIR }}/*.img
           key: goldens-test-fixtures-v1
 
       - name: Download golden fixtures
@@ -70,13 +79,14 @@ jobs:
 
       - name: Copy repo for test user
         run: |
-          sudo cp -r "$GITHUB_WORKSPACE" /home/testuser/zelta
+          sudo cp -r "$GITHUB_WORKSPACE/contrib/zelta-awk" /home/testuser/zelta
           sudo chown -R testuser:testuser /home/testuser/zelta
 
       - name: Run Standard ShellSpec tests
         run: |
           sudo -u testuser env \
             PATH="/home/testuser/ci-bin:$PATH" \
+            REPO_ROOT=/home/testuser/zelta \
             SANDBOX_ZELTA_SRC_POOL=apool \
             SANDBOX_ZELTA_TGT_POOL=bpool \
             SANDBOX_ZELTA_SRC_DS=apool/treetop \
@@ -87,6 +97,7 @@ jobs:
         run: |
           sudo -u testuser env \
             PATH="/home/testuser/ci-bin:$PATH" \
+            REPO_ROOT=/home/testuser/zelta \
             SANDBOX_ZELTA_SRC_POOL=apool \
             SANDBOX_ZELTA_TGT_POOL=bpool \
             SANDBOX_ZELTA_SRC_DS=apool/treetop \
