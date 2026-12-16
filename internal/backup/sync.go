@@ -166,8 +166,12 @@ func (r *run) syncLocked(suffix string) (retry bool) {
 		r.parseSyncLine(o, suffix, dsSnap, app.SanitizeLine(l.Text))
 	})
 	r.mu.Lock()
-	if o.streams == 0 && !o.syncError && !res.OK() {
-		r.syncFailed(o, "sync command failed before receiving stream: "+dsSnap+" -> "+r.tgt.DS+suffix)
+	if !o.syncError && !res.OK() {
+		msg := "sync command failed"
+		if o.streams == 0 {
+			msg += " before receiving stream"
+		}
+		r.syncFailed(o, msg+": "+dsSnap+" -> "+r.tgt.DS+suffix)
 	}
 	if o.streams > 0 {
 		msg := units.HumanBytes(units.Atof(o.size)) + " " + o.message + " received in " + units.FormatNumber(o.seconds) + " seconds"

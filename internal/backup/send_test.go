@@ -155,6 +155,14 @@ func TestSyncFailures(t *testing.T) {
 	}
 	contains(t, "stderr", f.tr.Err.String(), "error: sync command failed before receiving stream: apool/src@b -> bpool/tgt")
 
+	// A stream that lands before the pipeline fails is still a failed sync.
+	f = incrementalOn(t, "", "", nil)
+	f.on(pipe, execx.Fail(1, "received 1K stream in 0.5 seconds (2K/sec)"))
+	if exitCode(f.backup("apool/src", "bpool/tgt")) != 2 {
+		t.Errorf("failure after receive must exit 2")
+	}
+	contains(t, "stderr", f.tr.Err.String(), "error: sync command failed: apool/src@b -> bpool/tgt")
+
 	f = incrementalOn(t, "", "", nil)
 	f.on(pipe, execx.Out("ssh: connect to host x: Connection refused"))
 	if exitCode(f.backup("apool/src", "bpool/tgt")) != 2 {
