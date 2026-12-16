@@ -128,11 +128,12 @@ Defaults to \f[CR]REMOTE_COMMAND \-n\f[R] (\f[CR]ssh \-n\f[R]).
 .TP
 \f[B]REMOTE_SEND\f[R]
 The remote shell command used for \f[CR]zfs send\f[R].
-Defaults to \f[CR]REMOTE_COMMAND\f[R] (\f[CR]ssh\f[R]).
+Defaults to \f[CR]REMOTE_DEFAULT\f[R] (\f[CR]ssh \-n\f[R]).
 .TP
 \f[B]REMOTE_RECV\f[R]
-The remote shell command used for \f[CR]zfs recv\f[R].
-Defaults to \f[CR]REMOTE_DEFAULT\f[R] (\f[CR]ssh \-n\f[R]).
+The remote shell command used for \f[CR]zfs recv\f[R], which reads the
+stream from stdin.
+Defaults to \f[CR]REMOTE_COMMAND\f[R] (\f[CR]ssh\f[R]).
 .SH GENERAL OPTIONS
 .TP
 \f[B]DEPTH\f[R]

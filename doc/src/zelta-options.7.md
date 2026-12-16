@@ -78,10 +78,10 @@ The following options should be modified in the environment to ensure proper ins
 :   The default remote shell command used for misc operations which should prevent reading from stdin. Defaults to `REMOTE_COMMAND -n` (`ssh -n`).
 
 **REMOTE_SEND**
-:   The remote shell command used for `zfs send`. Defaults to `REMOTE_COMMAND` (`ssh`).
+:   The remote shell command used for `zfs send`. Defaults to `REMOTE_DEFAULT` (`ssh -n`).
 
 **REMOTE_RECV**
-:   The remote shell command used for `zfs recv`. Defaults to `REMOTE_DEFAULT` (`ssh -n`).
+:   The remote shell command used for `zfs recv`, which reads the stream from stdin. Defaults to `REMOTE_COMMAND` (`ssh`).
 
 # GENERAL OPTIONS
 
