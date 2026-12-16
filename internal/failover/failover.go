@@ -137,8 +137,8 @@ func (r *runner) mountTree(ep endpoint.Endpoint) {
 }
 
 // rows runs a listing and returns its tab-separated stdout rows; other
-// output is passed through.
-func (r *runner) rows(c command.Cmd) [][]string {
+// output is passed through. A failed listing is an error, with no rows.
+func (r *runner) rows(c command.Cmd) ([][]string, error) {
 	res := r.rt.Run(r.ctx, c)
 	var rows [][]string
 	for _, l := range res.Lines {
@@ -151,7 +151,10 @@ func (r *runner) rows(c command.Cmd) [][]string {
 			rows = append(rows, zfs.Fields(text))
 		}
 	}
-	return rows
+	if !res.OK() {
+		return nil, app.Exit(1, "failed to list datasets: %s", c.String())
+	}
+	return rows, nil
 }
 
 // script renders a dry-run shell pipeline for ep: the text as-is locally, or
@@ -196,7 +199,11 @@ func (r *runner) lock(ep endpoint.Endpoint) error {
 	if err := r.must(readonly, codeReadonly, "failed to set readonly; dataset is not safely locked"); err != nil {
 		return err
 	}
-	for _, row := range r.rows(r.zfs(ep, names...)) {
+	rows, err := r.rows(r.zfs(ep, names...))
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
 		if err := r.must(r.zfs(ep, command.Word("set"), command.Word("canmount=noauto"), command.Name(row[0])), 1, "command failed"); err != nil {
 			return err
 		}
@@ -204,7 +211,11 @@ func (r *runner) lock(ep endpoint.Endpoint) error {
 	if !unmount {
 		return nil
 	}
-	for _, row := range r.rows(r.zfs(ep, mounts...)) {
+	rows, err = r.rows(r.zfs(ep, mounts...))
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
 		if len(row) > 1 && row[1] == "yes" {
 			args := append(append(command.Words("unmount"), r.unmountFlags()...), command.Name(row[0]))
 			r.try(r.zfs(ep, args...), "failed to unmount locked dataset")
@@ -226,7 +237,11 @@ func (r *runner) unlock(ep endpoint.Endpoint) error {
 	if r.dry() {
 		r.rt.Log.Noticef("+ %s", r.script(ep, zfs.Local(names...).String()+" | xargs -n1 zfs set canmount=on"))
 	} else {
-		for _, row := range r.rows(r.zfs(ep, names...)) {
+		rows, err := r.rows(r.zfs(ep, names...))
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
 			if err := r.must(r.zfs(ep, command.Word("set"), command.Word("canmount=on"), command.Name(row[0])), 1, "command failed"); err != nil {
 				return err
 			}
@@ -238,7 +253,11 @@ func (r *runner) unlock(ep endpoint.Endpoint) error {
 			` | while read ds canmount mounted; do [ "$canmount" != off ] && [ "$mounted" != yes ] && zfs mount "$ds"; done`))
 		return nil
 	}
-	for _, row := range r.rows(r.zfs(ep, mounts...)) {
+	rows, err := r.rows(r.zfs(ep, mounts...))
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
 		if len(row) > 2 && row[1] != "off" && row[2] != "yes" {
 			r.try(r.zfs(ep, command.Word("mount"), command.Name(row[0])), "failed to mount unlocked dataset")
 		}
@@ -300,7 +319,11 @@ func relSuffix(root, ds string) (string, error) {
 func (r *runner) loadProps(ep endpoint.Endpoint) (props, error) {
 	p := props{}
 	c := r.zfs(ep, append(command.Words("get", "-Hpr", "-s", "local", "-t", "filesystem,volume", "-o", "name,property,value", "all"), command.Name(ep.DS))...)
-	for _, row := range r.rows(c) {
+	rows, err := r.rows(c)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
 		if len(row) < 3 {
 			continue
 		}

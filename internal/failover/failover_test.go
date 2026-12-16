@@ -161,6 +161,18 @@ func TestLockFailures(t *testing.T) {
 	if code(err) != 1 || err.Error() != "command failed: zfs set canmount=noauto 'pool/svc'" {
 		t.Errorf("canmount failure: %v", err)
 	}
+
+	// A failed listing is reported, not taken as an empty tree; readonly stays set.
+	tr = app.NewTest("lock", nil)
+	tr.Fake.On("zfs set readonly=on 'pool/svc'", execx.Out())
+	tr.Fake.On(lockNames, execx.Fail(1, "connection lost"))
+	err = Lock(ctx, tr.Runtime, []string{"pool/svc"})
+	if code(err) != 1 || err.Error() != "failed to list datasets: "+lockNames {
+		t.Errorf("list failure: %v", err)
+	}
+	if got := strings.Join(tr.Fake.Calls, "|"); got != "zfs set readonly=on 'pool/svc'|"+lockNames {
+		t.Errorf("list failure calls: %s", got)
+	}
 }
 
 const (
@@ -219,6 +231,16 @@ func TestUnlockRun(t *testing.T) {
 	tr.Fake.On("zfs set canmount=on 'pool/svc'", execx.Fail(1))
 	if err := Unlock(ctx, tr.Runtime, []string{"pool/svc"}); code(err) != 1 || !strings.HasPrefix(err.Error(), "command failed: ") {
 		t.Errorf("canmount failure: %v", err)
+	}
+
+	tr = app.NewTest("unlock", nil)
+	tr.Fake.On("zfs inherit readonly 'pool/svc'", execx.Out())
+	tr.Fake.On(unlockNames, execx.Fail(1, "connection lost"))
+	if err := Unlock(ctx, tr.Runtime, []string{"pool/svc"}); code(err) != 1 || err.Error() != "failed to list datasets: "+unlockNames {
+		t.Errorf("list failure: %v", err)
+	}
+	if len(tr.Fake.CallsMatching("mount")) != 0 {
+		t.Errorf("mounted after failed list: %v", tr.Fake.Calls)
 	}
 }
 
@@ -299,6 +321,17 @@ func TestPropsync(t *testing.T) {
 	tr.Fake.OnPrefix("ssh -n b \"zfs inherit", execx.Fail(1))
 	if err := Propsync(ctx, tr.Runtime, []string{"src/svc", "b:tgt/svc"}); code(err) != 1 || !strings.Contains(err.Error(), "zfs inherit atime") {
 		t.Errorf("inherit failure: %v", err)
+	}
+
+	// A failed source listing must not read as "no local properties", which
+	// would inherit every target property.
+	tr = app.NewTest("propsync", nil)
+	tr.Fake.On(srcProps, execx.Fail(1, "connection lost"))
+	if err := Propsync(ctx, tr.Runtime, []string{"src/svc", "b:tgt/svc"}); code(err) != 1 || err.Error() != "failed to list datasets: "+srcProps {
+		t.Errorf("source list failure: %v", err)
+	}
+	if len(tr.Fake.Calls) != 1 {
+		t.Errorf("source list failure calls: %v", tr.Fake.Calls)
 	}
 }
 
