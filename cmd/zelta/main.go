@@ -11,6 +11,7 @@ import (
 
 	"zelta.space/internal/app"
 	"zelta.space/internal/backup"
+	"zelta.space/internal/cache"
 	"zelta.space/internal/cli"
 	"zelta.space/internal/config"
 	"zelta.space/internal/execx"
@@ -33,6 +34,7 @@ func newApp() *cli.App {
 	failover.Backup = backup.Run
 	a := cli.New(engines(), runPolicy)
 	a.Multiplex = func(e execx.Executor) execx.Executor { return &execx.SSHMux{Inner: e} }
+	a.CacheDir = cache.DefaultDir
 	a.Columns = matchColumns
 	a.Progress = statusBoard()
 	a.PolicyObjects = policy.Objects

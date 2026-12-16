@@ -252,6 +252,14 @@ Pipe output through the indicated command, such as
 \f[B]RESUME\f[R]
 Enable (\f[CR]1\f[R], the default) or disable automatic resume of
 interrupted syncs.
+.TP
+\f[B]REMEMBER\f[R]
+Remember the snapshots synced to each target dataset in the cache, and
+send from them next time without reading the target.
+A receive refused because the target changed makes Zelta forget them and
+compare both sides.
+Disabled by default (\f[CR]0\f[R]).
+Command\-line: \f[CR]\-\-remember\f[R].
 .SH REPLICATION OPTIONS
 .TP
 \f[B]SNAP_NAME\f[R]
@@ -356,6 +364,23 @@ Request a status with Ctrl+T (SIGINFO) on BSD and macOS, or with
 shows only the estimated size and elapsed time.
 Send zelta itself the signal, never its process group: OpenZFS releases
 before 2.2 are terminated by SIGUSR1.
+.TP
+\f[B]CACHE\f[R]
+Keep speed hints and recent commands in a cache directory.
+The cache never decides what Zelta does; deleting it only makes Zelta
+slower.
+Enabled by default (\f[CR]1\f[R]); set to \f[CR]0\f[R] or use
+\f[CR]\-\-no\-cache\f[R] to neither read nor update it.
+.TP
+\f[B]CACHE_DIR\f[R]
+The cache directory.
+Defaults to \f[CR]zelta\f[R] in the user\(cqs cache directory
+(\f[CR]\(ti/.cache/zelta\f[R], or \f[CR]\(ti/Library/Caches/zelta\f[R]
+on macOS).
+.TP
+\f[B]CACHE_TIMEOUT\f[R]
+How long a cached hint is trusted before Zelta checks again.
+Defaults to \f[CR]1day\f[R].
 .SH CLONE OPTIONS
 .TP
 \f[B]CLONE_DEFAULT\f[R]

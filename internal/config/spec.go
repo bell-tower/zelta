@@ -125,6 +125,7 @@ var Specs = []*Spec{
 	{Verbs: verbsAll, Flags: flags("--depth,-d"), Key: "DEPTH", Type: Set, Arg: "LEVELS", Desc: "limit the recursion depth", Group: GroupFilter},
 	{Verbs: verbsAll, Flags: flags("--exclude,-X"), Key: "EXCLUDE", Type: List, Arg: "PATTERN", Desc: "exclude source dataset or snapshot patterns", Group: GroupFilter},
 	{Verbs: verbsAll, Flags: flags("--include"), Key: "INCLUDE", Type: List, Arg: "PATTERN", Desc: "include only source dataset or snapshot patterns", Group: GroupFilter},
+	{Verbs: verbsAll, Flags: flags("--no-cache"), Key: "CACHE", Type: False, Desc: "ignore and do not update the cache", Group: GroupCommand},
 
 	// Backup and other send/receive verbs.
 	{Verbs: verbsBackup, Flags: flags("--json,-j"), Key: "LOG_MODE", Type: Set, Value: "json", Desc: "json output", Group: GroupOutput},
@@ -136,6 +137,7 @@ var Specs = []*Spec{
 	{Verbs: verbsBackup, Flags: flags("--recv-override"), Key: "RECV_OVERRIDE", Type: Set, Arg: "OPTIONS", Desc: "override all zfs recv options", Group: GroupOverride},
 	{Verbs: verbsBackupNoFO, Flags: flags("--rotate"), Key: "VERB", Type: Set, Value: "rotate", Desc: "rotate a diverged target (see zelta rotate)", Group: GroupSync},
 	{Verbs: verbsBackupNoFO, Flags: flags("--replicate,-R"), Key: "VERB", Type: Set, Value: "replicate", Desc: "use zfs send --replicate", Group: GroupSync},
+	{Verbs: verbsBackup, Flags: flags("--remember"), Key: "REMEMBER", Type: True, Desc: "remember the last synced snapshots and skip reading the target next time", Group: GroupSync},
 	{Verbs: verbsBackup, Flags: flags("--resume"), Key: "RESUME", Type: True, Desc: "save partial transfers (default)", Group: GroupSync},
 	{Verbs: verbsBackup, Flags: flags("--no-resume"), Key: "RESUME", Type: False, Desc: "discard failed partial transfers", Group: GroupSync},
 	{Verbs: verbsSnapName, Flags: flags("--snap-name"), Key: "SNAP_NAME", Type: Set, Arg: "NAME", Desc: "specify a snapshot name; use '$(command)' for a dynamic name", Group: GroupSnapshot},
@@ -218,6 +220,9 @@ var Specs = []*Spec{
 	// zelta policy.
 	{Verbs: []string{"policy"}, Flags: flags("-H"), Key: "NO_HEADER", Type: True, Desc: "scripting mode: no header, space-delimited dry-run table", Group: GroupPolicy},
 	{Verbs: []string{"policy"}, Flags: flags("--config,-C"), Key: "CONFIG", Type: Set, Arg: "FILE", Desc: "read the policy configuration from FILE", Group: GroupPolicy, Complete: "file"},
+	{Verbs: []string{"policy"}, Flags: flags("--save"), Key: "POLICY_SAVE", Type: Set, Arg: "PATTERN", Desc: "save the last backup matching PATTERN (see zelta replay) as a job", Group: GroupPolicy},
+	{Verbs: []string{"policy"}, Flags: flags("--rm"), Key: "POLICY_RM", Type: Set, Arg: "PATTERN", Desc: "remove the saved job matching PATTERN", Group: GroupPolicy},
+	{Verbs: []string{"policy"}, Flags: flags("--import"), Key: "POLICY_IMPORT", Type: Set, Arg: "FILE", Desc: "import the jobs of a zelta.conf FILE", Group: GroupPolicy, Complete: "file"},
 	{Verbs: []string{"policy"}, Flags: flags("--retry"), Key: "RETRY", Type: Set, Optional: "1", Arg: "N", Desc: "retry failed syncs N times (default 1)", Group: GroupPolicy},
 	{Verbs: []string{"policy"}, Flags: flags("--no-retry,--noretry"), Key: "RETRY", Type: False, Desc: "do not retry failed syncs", Group: GroupPolicy},
 	{Verbs: []string{"policy"}, Flags: flags("--jobs"), Key: "JOBS", Type: Set, Arg: "N", Desc: "run policy jobs for up to N sites concurrently", Group: GroupPolicy},
@@ -254,6 +259,7 @@ var EnvOnlyKeys = []string{
 	"REMOTE_COMMAND", "REMOTE_DEFAULT", "REMOTE_SEND", "REMOTE_RECV",
 	"CREATE_PARENT", "LIST_WRITTEN", "SEND_REPLICATE", "CLONE_DEFAULT",
 	"LOG_PREFIX", "SYSTIME", "JSON_PRETTY", "SNAP_MODE", "REMOTE_MULTIPLEX", "SEND_PROGRESS",
+	"CACHE_DIR", "CACHE_TIMEOUT",
 	"REPORT_MESSAGE_DEFAULT", "REPORT_MESSAGE_NONE", "REPORT_MESSAGE_ALL", "REPORT_MESSAGE_SOME", "REPORT_MESSAGE_OK",
 	"REPORT_COMMAND_DEFAULT", "REPORT_COMMAND_NONE", "REPORT_COMMAND_ALL", "REPORT_COMMAND_SOME", "REPORT_COMMAND_OK",
 }

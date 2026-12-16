@@ -167,6 +167,9 @@ The following options should be modified in the environment to ensure proper ins
 **RESUME**
 :   Enable (`1`, the default) or disable automatic resume of interrupted syncs.
 
+**REMEMBER**
+:   Remember the snapshots synced to each target dataset in the cache, and send from them next time without reading the target. A receive refused because the target changed makes Zelta forget them and compare both sides. Disabled by default (`0`). Command-line: `--remember`.
+
 # REPLICATION OPTIONS
 
 **SNAP_NAME**
@@ -201,6 +204,15 @@ The following options should be modified in the environment to ensure proper ins
 
 **SEND_PROGRESS**
 :   Have `zfs send` report its progress every second (`zfs send -v`) so that a status request can show bytes sent for every stream in flight, local or remote, including parallel streams. Request a status with Ctrl+T (SIGINFO) on BSD and macOS, or with `pkill -USR1 -x zelta` on any system. `auto` (the default) enables it when stderr is a terminal; `1` always; `0` never, in which case a status request shows only the estimated size and elapsed time. Send zelta itself the signal, never its process group: OpenZFS releases before 2.2 are terminated by SIGUSR1.
+
+**CACHE**
+:   Keep speed hints and recent commands in a cache directory. The cache never decides what Zelta does; deleting it only makes Zelta slower. Enabled by default (`1`); set to `0` or use `--no-cache` to neither read nor update it.
+
+**CACHE_DIR**
+:   The cache directory. Defaults to `zelta` in the user's cache directory (`~/.cache/zelta`, or `~/Library/Caches/zelta` on macOS).
+
+**CACHE_TIMEOUT**
+:   How long a cached hint is trusted before Zelta checks again. Defaults to `1day`.
 
 # CLONE OPTIONS
 

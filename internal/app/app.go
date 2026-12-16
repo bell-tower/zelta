@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"zelta.space/internal/cache"
 	"zelta.space/internal/command"
 	"zelta.space/internal/config"
 	"zelta.space/internal/endpoint"
@@ -47,6 +48,8 @@ type Runtime struct {
 	// Progress tracks streams in flight for status requests; nil tracks
 	// nothing.
 	Progress *progress.Board
+	// Cache holds speed hints between runs; nil disables caching.
+	Cache *cache.Store
 }
 
 // Endpoint parses an endpoint string for this runtime.

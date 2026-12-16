@@ -21,6 +21,10 @@ replacing the Awk implementation.
 - **Prune**: `--prune-grid-type=union` (and `PruneOptions.GridType`) measures every grid term from the anchor and keeps a snapshot that any term keeps. The default, `band` (alias `zrepl`), keeps the consecutive bands of Zelta 1.2; union is planned as the default for Zelta 2.
 - **API**: `PruneOptions.Approved` makes `Prune` destroy only snapshots from a reviewed plan that are still candidates; the rest are reported in `PrunePlan.Skipped`. Snapshots are matched by GUID, so planner UIs can re-run `PlanPrune` freely and then destroy exactly what they showed.
 - **API**: `PruneDataset.ReclaimMin` and `ReclaimMax` bound the space a plan frees from the snapshot listing, and `Client.PruneReclaim` measures it exactly, as `zfs destroy -nvp` would, reading `written@` only for runs the bounds can't decide. `Snapshot.Referenced` is listed too.
+- **Cache**: A per-user cache directory (`CACHE`, `CACHE_DIR`, `CACHE_TIMEOUT`, `--no-cache`) holds hints only; deleting it never changes a result.
+- **Replay**: `zelta replay PATTERN` repeats the last backup between endpoints matching PATTERN, with a chooser when several match.
+- **Policy**: A JSON policy store (`policy.json`) with `zelta policy --save PATTERN`, `--rm PATTERN`, and `--import FILE` (from `zelta.conf`).
+- **Backup**: `--remember` skips reading the target on the next sync and sends from the remembered snapshots; a refused receive falls back to a full comparison.
 
 ### Fixed
 - **Upstream**: Includes Zelta fixes #83 and #84.

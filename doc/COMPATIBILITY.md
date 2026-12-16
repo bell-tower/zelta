@@ -35,6 +35,17 @@ These changes make runs faster without changing their results.
   of the summed stream times (JSON `replicationTime` is still the sum).
 - When a send option is dropped and retried (`--send-check`), failures of
   other datasets are no longer masked.
+- Zelta keeps a cache directory (`CACHE`, `CACHE_DIR`, `CACHE_TIMEOUT`,
+  `--no-cache`). It only holds hints; deleting it never changes a result.
+  `zelta replay PATTERN` repeats the last backup between endpoints matching
+  PATTERN, read from the cache.
+- `zelta policy` also reads a JSON policy store (`policy.json`, or any
+  `--config` ending in `.json`), which becomes the default when it exists.
+  `--save PATTERN` turns a remembered backup into a job, `--rm PATTERN`
+  removes one, and `--import FILE` converts a `zelta.conf`.
+- `--remember` (`REMEMBER`) skips reading the target on the next sync and
+  sends from the snapshots last synced, falling back to a full comparison
+  when the receive refuses the stream.
 
 ## Command line
 
