@@ -9,7 +9,7 @@ This page is the short path from installation to a verified backup. For full set
 ### One-Shot Installer
 
 ```sh
-# Latest release from main
+# Latest stable release (1.2)
 curl -fsSL https://zelta.space/web-install.sh | sh
 ```
 
@@ -18,7 +18,7 @@ Run as root for a system install or as a backup user for a user-local install. N
 ### From Source
 
 ```sh
-git clone https://github.com/bell-tower/zelta.git
+git clone --branch release/1.2.0 https://github.com/bell-tower/zelta.git
 cd zelta
 sudo ./install.sh
 ```

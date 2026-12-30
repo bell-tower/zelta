@@ -43,7 +43,7 @@ Written in portable Bourne shell and AWK, Zelta runs anywhere ZFS runs. No packa
 Run as root for a system install or as a backup user for a user-local install. No `git` required.
 
 ```sh
-# Latest release from main
+# Latest stable release (1.2)
 curl -fsSL https://zelta.space/web-install.sh | sh
 ```
 
@@ -53,7 +53,7 @@ The installer uses sane defaults for system-wide or user installs. Advanced inst
 
 ### From Source
 ```sh
-git clone https://github.com/bell-tower/zelta.git
+git clone --branch release/1.2.0 https://github.com/bell-tower/zelta.git
 cd zelta
 sudo ./install.sh
 # The installer will guide you through setup.

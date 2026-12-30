@@ -1,16 +1,16 @@
 #!/bin/sh
 # Zelta Web Installer
-# Downloads Zelta from GitHub and runs install.sh
+# Downloads the stable Zelta 1.2 branch from GitHub and runs install.sh
 #
 # Usage: curl -fsSL https://zelta.space/web-install.sh | sh
-# Or specify branch: curl -fsSL https://zelta.space/web-install.sh | sh -s -- --branch=main
+# Or specify branch: curl -fsSL https://zelta.space/web-install.sh | sh -s -- --branch=dev
 # Source: https://github.com/bell-tower/zelta/blob/main/contrib/web-install.sh
 
 set -e
 
 REPO_ARCHIVE="https://github.com/bell-tower/zelta/archive/refs/heads"
-# Parse branch argument: supports 'main', '--branch=main', or '-b=main'
-BRANCH="main"
+# Parse branch argument: supports '--branch=NAME' or '-b=NAME'
+BRANCH="release/1.2.0"
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--branch=*|-b=*)
