@@ -48,7 +48,7 @@ jobs:
         run: sudo -E env "PATH=$PATH" ZELTA_INTEGRATION=1 go test -tags integration -count=1 -v ./test/integration/
       - name: Differential tests against Zelta (Awk)
         run: |
-          git clone --depth 1 --branch main https://github.com/bell-tower/zelta.git /tmp/zelta-awk
+          git clone --depth 1 --branch release/1.2.0 https://github.com/bell-tower/zelta.git /tmp/zelta-awk
           sudo apt-get install -y mawk
           sudo -E env "PATH=$PATH" ZELTA_INTEGRATION=1 ZELTA_AWK_ROOT=/tmp/zelta-awk ZELTA_AWK=mawk \
             go test -tags integration -count=1 -run TestDifferential -v ./test/integration/
