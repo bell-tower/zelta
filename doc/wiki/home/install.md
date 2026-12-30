@@ -43,7 +43,7 @@ No package dependencies. No daemons. No configuration databases.
 The web installer downloads a GitHub branch archive and runs the normal `install.sh` installer. No `git` required:
 
 ```sh
-# Latest release from main
+# Latest stable release (1.2)
 curl -fsSL https://zelta.space/web-install.sh | sh
 ```
 
@@ -52,7 +52,7 @@ curl -fsSL https://zelta.space/web-install.sh | sh
 Installing from GitHub gives you the latest features and bug fixes:
 
 ```sh
-git clone https://github.com/bell-tower/zelta.git
+git clone --branch release/1.2.0 https://github.com/bell-tower/zelta.git
 cd zelta
 sudo ./install.sh
 ```
@@ -341,7 +341,7 @@ zelta clone backup:tank/Backups/database tank/production/database-recovery
 2. **Configure Zelta for each user:**
    ```sh
    # Install as root
-    git clone https://github.com/bell-tower/zelta.git
+    git clone --branch release/1.2.0 https://github.com/bell-tower/zelta.git
    cd zelta
    sudo ./install.sh
    # Set ZELTA_ENV for each user
@@ -433,10 +433,12 @@ curl -fsSL https://zelta.space/web-install.sh | sh
 
 ### From Source
 
-Pull the latest changes and reinstall:
+Switch to the 1.2 branch, pull the latest changes, and reinstall:
 
 ```sh
 cd zelta
+git fetch
+git switch release/1.2.0
 git pull
 sudo ./install.sh
 ```

@@ -22,7 +22,7 @@ zelta help options
 If Zelta is missing:
 
 ```sh
-# Latest release from main
+# Latest stable release (1.2)
 curl -fsSL https://zelta.space/web-install.sh | sh
 ```
 
