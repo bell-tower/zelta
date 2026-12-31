@@ -12,6 +12,7 @@ replacing the Awk implementation.
 - **API (breaking)**: The old public packages (`backup`, `cmdbuild`, `data`, `endpoint`, `job`, `lineage`, `match`, `prune`, `rotate`, `sdk`, `zconf`, `zfs`) are removed. Use `zelta.space/zelta`.
 - **zprune**: `zprune` is a separate binary again, as in Zelta 1.2, instead of a link to `zelta`. `zelta zprune` is gone, so `zelta` never destroys snapshots. `go install zelta.space/cmd/...@latest` installs both. Reinstall to replace an old `zprune` link, which now only prints a reinstall notice.
 - **Module path (breaking)**: The module is now `zelta.space` (was `github.com/bell-tower/zelta-go`). Import `zelta.space/zelta`; install with `go install zelta.space/cmd/zelta@latest`.
+- **Docs**: The wiki (`doc/wiki/`), the agent skill (`skills/zelta/`), and `contrib/zrecurseback` now live in this repository instead of the Awk release.
 - **License**: zelta-go is now released under the BSD 2-Clause License, like Zelta.
 
 ### Added

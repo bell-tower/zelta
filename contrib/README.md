@@ -21,6 +21,7 @@ Non-Go contributions sit alongside the Go tools with their own README.
 | Tool | What |
 |------|------|
 | [`zplan`](zplan) | Interactive `zelta prune` planner |
+| [`zrecurseback`](zrecurseback) | Shell script that rolls a dataset tree back to one snapshot |
 | [`zelta-awk`](zelta-awk) | Zelta 1.2, the stable Awk release |
 
 `web-install.sh` (also kept under its old name, `install-from-git.sh`) is the
