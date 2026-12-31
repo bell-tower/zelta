@@ -36,6 +36,10 @@ func canonical(s string) string {
 	// zelta-go tries "zfs mount -R" before mounting top down; Awk only mounts
 	// top down. See doc/COMPATIBILITY.md.
 	s = mountTree.ReplaceAllString(s, "")
+	// zelta-go does not mount datasets with mountpoint=none on unlock.
+	s = strings.ReplaceAll(s, "canmount,mounted,mountpoint", "canmount,mounted")
+	s = strings.ReplaceAll(s, "canmount mounted mountpoint;", "canmount mounted;")
+	s = strings.ReplaceAll(s, ` && [ "$mountpoint" != none ]`, "")
 	return strings.Join(normalize(s), "\n")
 }
 
