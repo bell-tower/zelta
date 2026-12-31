@@ -9,6 +9,7 @@ All notable changes to Zelta will be documented in this file.
 - **Failover**: `zelta unlock` and `zelta failover` no longer report "failed recursive mount during unlock" and exit 1 on OpenZFS 2.2, which lacks `zfs mount -R`. Unlock now mounts each dataset top down.
 - **Backup**: A sync that fails after receiving part of its stream now reports `sync command failed` and exits 2 instead of 0. `cannot receive:`, `cannot restore to`, and `cannot resume recv` errors are also treated as failures.
 - **Policy**: `zelta policy` now exits 1 and lists the failed jobs when any job still fails after retries. It always exited 0 before.
+- **Backup**: A source endpoint's `@snapshot` now ends the sync when newer snapshots exist, instead of failing with exit 2 after a successful sync or sending past it with `--exclude` / `--include`.
 
 ## [1.2.0] - 2026-11-03
 
