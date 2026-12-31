@@ -45,7 +45,9 @@ jobs:
       - name: Install OpenZFS
         run: sudo apt-get update && sudo apt-get install -y zfsutils-linux man-db
       - name: End-to-end tests
-        run: sudo -E env "PATH=$PATH" ZELTA_INTEGRATION=1 go test -tags integration -count=1 -v ./test/integration/
+        run: |
+          sudo mkdir -p /run/sshd # sshd needs it; Ubuntu creates it only when ssh.service starts
+          sudo -E env "PATH=$PATH" ZELTA_INTEGRATION=1 ZELTA_TEST_SSHD=1 go test -tags integration -count=1 -v ./test/integration/
       - name: Differential tests against Zelta (Awk)
         run: |
           git clone --depth 1 --branch release/1.2.0 https://github.com/bell-tower/zelta.git /tmp/zelta-awk

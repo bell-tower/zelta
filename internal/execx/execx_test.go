@@ -68,7 +68,8 @@ func TestOSPipe(t *testing.T) {
 func TestOSPipeFailures(t *testing.T) {
 	ctx := context.Background()
 	// A failing middle stage is reported even though the last stage succeeds.
-	r := OS{}.Pipe(ctx, command.Pipeline{command.Script("echo x"), command.Script("exit 4"), command.Script("cat")}, nil)
+	// The first stage writes nothing, so it cannot die of SIGPIPE first.
+	r := OS{}.Pipe(ctx, command.Pipeline{command.Script("true"), command.Script("exit 4"), command.Script("cat")}, nil)
 	if r.Code != 0 || r.OK() || r.FirstFailure() != 4 {
 		t.Errorf("codes = %#v", r.Codes)
 	}
