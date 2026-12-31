@@ -60,11 +60,11 @@ func TestUnlockDryRun(t *testing.T) {
 		"+ zfs inherit readonly 'pool/svc'",
 		"+ zfs list -Hpr -o name -t filesystem -s createtxg 'pool/svc' | xargs -n1 zfs set canmount=on",
 		"+ zfs mount -R 'pool/svc'",
-		`+ zfs list -Hpr -o name,canmount,mounted -t filesystem -s name 'pool/svc' | while read ds canmount mounted; do [ "$canmount" != off ] && [ "$mounted" != yes ] && zfs mount "$ds"; done`,
+		`+ zfs list -Hpr -o name,canmount,mounted,mountpoint -t filesystem -s name 'pool/svc' | while read ds canmount mounted mountpoint; do [ "$canmount" != off ] && [ "$mounted" != yes ] && [ "$mountpoint" != none ] && zfs mount "$ds"; done`,
 		`+ ssh -n h "zfs inherit readonly 'pool/x'"`,
 		`+ ssh -n h "zfs list -Hpr -o name -t filesystem -s createtxg 'pool/x' | xargs -n1 zfs set canmount=on"`,
 		`+ ssh -n h "zfs mount -R 'pool/x'"`,
-		`+ ssh -n h "zfs list -Hpr -o name,canmount,mounted -t filesystem -s name 'pool/x' | while read ds canmount mounted; do [ "$canmount" != off ] && [ "$mounted" != yes ] && zfs mount "$ds"; done"`)
+		`+ ssh -n h "zfs list -Hpr -o name,canmount,mounted,mountpoint -t filesystem -s name 'pool/x' | while read ds canmount mounted mountpoint; do [ "$canmount" != off ] && [ "$mounted" != yes ] && [ "$mountpoint" != none ] && zfs mount "$ds"; done"`)
 }
 
 func TestFailoverDryRun(t *testing.T) {
@@ -80,7 +80,7 @@ func TestFailoverDryRun(t *testing.T) {
 		`+ ssh -n b "zfs inherit readonly 'pool/svc'"`,
 		`+ ssh -n b "zfs list -Hpr -o name -t filesystem -s createtxg 'pool/svc' | xargs -n1 zfs set canmount=on"`,
 		`+ ssh -n b "zfs mount -R 'pool/svc'"`,
-		`+ ssh -n b "zfs list -Hpr -o name,canmount,mounted -t filesystem -s name 'pool/svc' | while read ds canmount mounted; do [ "$canmount" != off ] && [ "$mounted" != yes ] && zfs mount "$ds"; done"`)
+		`+ ssh -n b "zfs list -Hpr -o name,canmount,mounted,mountpoint -t filesystem -s name 'pool/svc' | while read ds canmount mounted mountpoint; do [ "$canmount" != off ] && [ "$mounted" != yes ] && [ "$mountpoint" != none ] && zfs mount "$ds"; done"`)
 	if len(tr.Fake.Calls) != 0 {
 		t.Errorf("dry run executed %v", tr.Fake.Calls)
 	}
@@ -177,7 +177,7 @@ func TestLockFailures(t *testing.T) {
 
 const (
 	unlockNames  = "zfs list -Hpr -o name -t filesystem -s createtxg 'pool/svc'"
-	unlockMounts = "zfs list -Hpr -o name,canmount,mounted -t filesystem -s name 'pool/svc'"
+	unlockMounts = "zfs list -Hpr -o name,canmount,mounted,mountpoint -t filesystem -s name 'pool/svc'"
 )
 
 func TestUnlockRun(t *testing.T) {
@@ -189,7 +189,7 @@ func TestUnlockRun(t *testing.T) {
 		tr.Fake.On("zfs set canmount=on 'pool/svc'", execx.Out())
 		tr.Fake.On("zfs set canmount=on 'pool/svc/a'", execx.Out())
 		tr.Fake.On("zfs mount -R 'pool/svc'", mountR)
-		tr.Fake.On(unlockMounts, execx.Out("pool/svc\ton\tno", "pool/svc/a\toff\tno", "pool/svc/b\tnoauto\tyes", "pool/svc/c\tnoauto\tno", "short\trow"))
+		tr.Fake.On(unlockMounts, execx.Out("pool/svc\ton\tno\t/svc", "pool/svc/a\toff\tno\t/svc/a", "pool/svc/b\tnoauto\tyes\t/svc/b", "pool/svc/c\tnoauto\tno\t/svc/c", "pool/svc/none\ton\tno\tnone", "short\trow"))
 		tr.Fake.On("zfs mount 'pool/svc'", execx.Out())
 		tr.Fake.On("zfs mount 'pool/svc/c'", execx.Out())
 		return tr, Unlock(ctx, tr.Runtime, []string{"pool/svc"})

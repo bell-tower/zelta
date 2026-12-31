@@ -31,6 +31,7 @@ replacing the Awk implementation.
 - **Prune**: `--prune-grid` terms are ordered by interval, so a grid written longest first (`1 year, 1 week, 1 day`) no longer keeps only the longest interval.
 - **Snapshot**: `zelta snapshot` fails when the snapshot cannot be created.
 - **Failover**: `zelta unlock` and `zelta failover` succeed on OpenZFS 2.2, which lacks `zfs mount -R`.
+- **Failover**: `zelta unlock` and `zelta failover` skip datasets with `mountpoint=none` instead of reporting a failed mount and exiting 1.
 - **Prune**: `--prune-size` selects exactly what `zfs destroy -nvp` frees, and any positive size selects at least one snapshot. It no longer destroys far more than asked when older snapshots are kept (clone origins, grid, `--prune-name`) or on clones.
 - **Prune**: `--prune-size` reads `written@` only where the listing's `used` and `written` can't decide the selection, a few snapshots at a time, instead of every snapshot after a kept one. Same selection; on a 187-snapshot clone over ssh, planning dropped from about 6s to under 2s.
 

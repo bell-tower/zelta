@@ -225,11 +225,11 @@ func (r *runner) lock(ep endpoint.Endpoint) error {
 }
 
 // unlock reverses lock: it inherits readonly, sets canmount=on, and mounts
-// the tree.
+// the tree, except datasets with mountpoint=none, which zfs refuses to mount.
 func (r *runner) unlock(ep endpoint.Endpoint) error {
 	names := listArgs("name", ep.DS, "-s", "createtxg")
 	// Mount top down: a parent's name always sorts before its descendants.
-	mounts := listArgs("name,canmount,mounted", ep.DS, "-s", "name")
+	mounts := listArgs("name,canmount,mounted,mountpoint", ep.DS, "-s", "name")
 	inherit := r.zfs(ep, command.Word("inherit"), command.Word("readonly"), command.Name(ep.DS))
 	if err := r.must(inherit, codeReadonly, "failed to clear readonly; dataset is not safely unlocked"); err != nil {
 		return err
@@ -250,7 +250,7 @@ func (r *runner) unlock(ep endpoint.Endpoint) error {
 	r.mountTree(ep)
 	if r.dry() {
 		r.rt.Log.Noticef("+ %s", r.script(ep, zfs.Local(mounts...).String()+
-			` | while read ds canmount mounted; do [ "$canmount" != off ] && [ "$mounted" != yes ] && zfs mount "$ds"; done`))
+			` | while read ds canmount mounted mountpoint; do [ "$canmount" != off ] && [ "$mounted" != yes ] && [ "$mountpoint" != none ] && zfs mount "$ds"; done`))
 		return nil
 	}
 	rows, err := r.rows(r.zfs(ep, mounts...))
@@ -258,7 +258,7 @@ func (r *runner) unlock(ep endpoint.Endpoint) error {
 		return err
 	}
 	for _, row := range rows {
-		if len(row) > 2 && row[1] != "off" && row[2] != "yes" {
+		if len(row) > 3 && row[1] != "off" && row[2] != "yes" && row[3] != "none" {
 			r.try(r.zfs(ep, command.Word("mount"), command.Name(row[0])), "failed to mount unlocked dataset")
 		}
 	}

@@ -134,6 +134,9 @@ These changes make runs faster without changing their results.
   unlock" and exits 1. Zelta (Awk) after 1.2 no longer runs `zfs mount -R`
   and only mounts each dataset top down (sorted by name), as zelta-go does
   after trying `-R`; dry runs differ by that one `zfs mount -R` line.
+- `zelta unlock` and `zelta failover` do not try to mount datasets with
+  `mountpoint=none`. Zelta (Awk) tries, reports "failed to mount unlocked
+  dataset", and exits 1.
 - `zelta match -p` prints exact byte counts in human-readable tables, as
   documented.
 - `--include`/`--exclude` with intermediate backups skip filtered snapshots

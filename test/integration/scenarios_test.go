@@ -218,7 +218,7 @@ func TestPolicy(t *testing.T) {
 
 func TestLockUnlockFailover(t *testing.T) {
 	src, tgt := tree(t, "failover")
-	sh(t, "zfs set mountpoint="+filepath.Join(mountDir, "fo-src")+" "+src+" && zfs set compression=lz4 "+src)
+	sh(t, "zfs set mountpoint="+filepath.Join(mountDir, "fo-src")+" "+src+" && zfs set compression=lz4 "+src+" && zfs create -o mountpoint=none "+src+"/none")
 	expectOK(t, zelta(t, nil, "backup", src, tgt))
 	// Without "zfs mount -R" (OpenZFS 2.2, as on Ubuntu 24.04), failover and
 	// unlock mount each dataset instead, and still succeed.
@@ -234,6 +234,8 @@ func TestLockUnlockFailover(t *testing.T) {
 	if prop(src, "readonly") != "off" || prop(src, "mounted") != "yes" {
 		t.Errorf("source not unlocked: readonly=%s mounted=%s", prop(src, "readonly"), prop(src, "mounted"))
 	}
+	// A dataset with mountpoint=none cannot be mounted; unlocking it still succeeds.
+	expectOK(t, zelta(t, nil, "unlock", src+"/none"))
 }
 
 func TestCompletionAgainstRealPools(t *testing.T) {
