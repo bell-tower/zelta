@@ -21,3 +21,4 @@ Non-Go contributions sit alongside the Go tools with their own README.
 | Tool | What |
 |------|------|
 | [`zplan`](zplan) | Interactive `zelta prune` planner |
+| [`zrecurseback`](zrecurseback) | Shell script that rolls a dataset tree back to one snapshot |

@@ -34,6 +34,8 @@ internal/policy/      zelta.conf parser and job runner
 internal/report/      zeport / zelta report
 doc/                  manual pages (roff and Markdown) embedded for `zelta help`;
                       these design notes and COMPATIBILITY.md
+doc/wiki/             guides published at https://zelta.space/docs/
+skills/               agent skills published at zelta.space/.well-known/agent-skills/
 ```
 
 ## Public API
