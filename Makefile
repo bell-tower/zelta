@@ -19,6 +19,8 @@ SHAREDIR   ?= $(PREFIX)/share/zelta
 GO         ?= go
 VERSION    ?=
 LDFLAGS    = -s -w
+# Tags of the Awk releases (1.2 and older) and test fixtures are not Go versions.
+DESCRIBE   = git describe --tags --exclude 'v0.*' --exclude 'v1.[0-2]' --exclude 'v1.[0-2].*' --exclude 'test-fixtures/*'
 GOFLAGS    ?= -trimpath
 STATICCHECK ?= honnef.co/go/tools/cmd/staticcheck@2026.2.2
 GOPLS      ?= golang.org/x/tools/gopls@v0.23.0
@@ -29,7 +31,7 @@ all: build
 
 build:
 	@mkdir -p bin
-	@v='$(VERSION)'; [ -n "$$v" ] || v=$$(git describe --tags 2>/dev/null || echo 1.3.0-dev); v=$${v#v}; \
+	@v='$(VERSION)'; [ -n "$$v" ] || v=$$($(DESCRIBE) 2>/dev/null || echo 1.3.0-dev); v=$${v#v}; \
 	echo "building zelta $$v"; \
 	for c in zelta zprune; do \
 		CGO_ENABLED=0 $(GO) build $(GOFLAGS) -ldflags "$(LDFLAGS) -X zelta.space/internal/version.Version=$$v" -o bin/$$c ./cmd/$$c || exit 1; \
