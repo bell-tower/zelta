@@ -1001,7 +1001,7 @@ function run_zfs_sync(ds_suffix,		_cmd, _stream_info, _message, _ds_snap,
 	IGNORE_ZFS_SEND_OUTPUT = "^(incremental|full)"
 	IGNORE_RESUME_OUTPUT = "^nvlist version|^\t(fromguid|object|offset|bytes|toguid|toname|embedok|compressok)"
 	WARN_ZFS_RECV_PROPS = "cannot receive .* property"
-	FAIL_ZFS_SEND_RECV_OUTPUT = "^(cannot receive .* stream|cannot send|missing.*argument)"
+	FAIL_ZFS_SEND_RECV_OUTPUT = "^(cannot receive(:| .* stream)|cannot restore to |cannot resume recv |cannot send|missing.*argument)"
 	FAIL_ZFS_OPTION_OUTPUT = "^(invalid|illegal|unknown|unrecognized) option|^usage:"
 	_message            = Source["DS"] ds_suffix
 	if (DSPair[ds_suffix, "source_start"])
@@ -1084,9 +1084,10 @@ function run_zfs_sync(ds_suffix,		_cmd, _stream_info, _message, _ds_snap,
 			Summary["replicationErrorCode"] = 2
 		}
 	}
+	# Some original-awk versions discard close(pipe)'s exit status
 	_cmd_status = close(_cmd)
-	if (!_streams && !_sync_error && _cmd_status) {
-		_error_msg = "sync command failed before receiving stream: " _ds_snap " -> " Opt["TGT_DS"] ds_suffix
+	if (!_sync_error && _cmd_status) {
+		_error_msg = "sync command failed" (_streams ? "" : " before receiving stream") ": " _ds_snap " -> " Opt["TGT_DS"] ds_suffix
 		report(LOG_ERROR, _error_msg)
 		_sync_error = 1
 		Summary["replicationErrorCode"] = 2
