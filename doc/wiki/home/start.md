@@ -73,10 +73,10 @@ zfs allow -u backupuser bookmark,hold,send:raw,snapshot sink/data
 On target systems, delegate receive permissions:
 ```sh
 # As root, grant receive permissions
-zfs allow -u backupuser receive:append,create,mount,readonly,clone,rename,volmode,compression,recordsize tank/backups
+zfs allow -u backupuser receive:append,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank/backups
 ```
 
-The above uses modern OpenZFS delegation features. Use plain `send` or `receive` only when your platform lacks `send:raw` or `receive:append`, or when a separate high-trust role intentionally needs broader authority. See our detailed guides:
+The above uses modern OpenZFS delegation features. Use plain `send` if any source dataset is unencrypted. Otherwise, use plain `send` or `receive` only when your platform lacks `send:raw` or `receive:append` (FreeBSD 14, for example), or when a separate high-trust role intentionally needs broader authority. See our detailed guides:
 - [SSH Configuration](/docs/conf/ssh/)
 - [ZFS Allow Delegation](/docs/conf/zfs-allow/)
 

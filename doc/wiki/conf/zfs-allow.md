@@ -12,8 +12,8 @@ The safest Zelta deployments separate duties by user account. Small sites may co
 |------|-----|-------------------------|
 | Production Admin | Operate services and perform non-destructive recovery | `snapshot,clone,rename` where needed |
 | Snapshot Admin | Create production snapshots and enforce local snapshot policy | `snapshot,destroy` on production snapshots |
-| Backup Admin | Replicate production data to backup systems | source: `send:raw,snapshot,hold,bookmark`; target: `receive:append,create,mount,readonly` plus safe properties |
-| Twin Admin | Maintain Zelta Twin failover partners | `send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,clone,rename` on both twin roots |
+| Backup Admin | Replicate production data to backup systems | source: `send:raw,snapshot,hold,bookmark`; target: `receive:append,create,mount,readonly,canmount` plus safe properties |
+| Twin Admin | Maintain Zelta Twin failover partners | `send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,canmount,clone,rename` on both twin roots |
 | Retention Admin | Prune or redact snapshots on backup systems | `destroy` on backup snapshots; sometimes broader `receive` for deliberate rewrites |
 | Rescue Admin | Perform emergency recovery and invasive maintenance | case-specific elevated grants such as `clone,rename,promote,destroy` |
 
@@ -24,6 +24,8 @@ Routine backup and twin users should not need root. They also usually should not
 Modern OpenZFS adds two delegation forms that are especially important for Zelta.
 
 ### `receive:append`
+
+Available in OpenZFS 2.3.2 and later, and in FreeBSD 15.0 and later.
 
 `receive:append` allows a user to receive new snapshots without granting destructive receive behavior. In practice, this means the user can append backup history but cannot use receive rollback behavior such as `zfs receive -F` to rewrite the target.
 
@@ -39,11 +41,15 @@ Do not grant plain `receive` just because a user also needs `clone` and `rename`
 
 ### `send:raw`
 
+Available in OpenZFS 2.4.0 and later, and in FreeBSD 15.0 and later.
+
 `send:raw` allows encrypted datasets to be sent in raw encrypted form without granting permission to send decrypted streams. This matters even when the source dataset is mounted and readable by local services.
 
 For encrypted datasets, prefer `send:raw` over plain `send` for backup and twin users. Plain `send` can permit decrypted streams when encryption keys are loaded.
 
-Zelta uses raw send options by default when appropriate. The delegation still matters because ZFS enforces whether the user is allowed to send a raw or decrypted stream.
+`send:raw` permits only `zfs send --raw`. Zelta sends unencrypted datasets with `-L -c -e` by default, so any unencrypted dataset in the tree needs plain `send`.
+
+Zelta uses raw send by default for encrypted datasets. The delegation still matters because ZFS enforces whether the user is allowed to send a raw or decrypted stream.
 
 ## Quick Recipes
 
@@ -57,7 +63,7 @@ Use this on a production dataset tree that a backup user reads from:
 zfs allow -u backup hold,send:raw,bookmark,snapshot tank/production
 ```
 
-If the source is never encrypted and your OpenZFS version lacks `send:raw`, use plain `send`:
+If any dataset in the tree is unencrypted, or your OpenZFS version lacks `send:raw`, use plain `send`:
 
 ```sh
 zfs allow -u backup hold,send,bookmark,snapshot tank/production
@@ -68,8 +74,10 @@ zfs allow -u backup hold,send,bookmark,snapshot tank/production
 Use this on a backup root that receives replicas:
 
 ```sh
-zfs allow -u backup receive:append,create,mount,readonly,clone,rename,volmode,compression,recordsize tank/backups
+zfs allow -u backup receive:append,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank/backups
 ```
+
+`readonly` and `canmount` matter for safety. Without them the backup still succeeds with a warning, but the replica is left writable or mountable. Zelta also needs `canmount` to create missing parent datasets.
 
 The important boundary is `receive:append`: the backup user can add new received snapshots but cannot perform destructive receive rewrites.
 
@@ -80,7 +88,7 @@ A Zelta Twin user needs to send and receive on both sides because either side ma
 On each twin root:
 
 ```sh
-zfs allow -u twin send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,clone,rename,volmode,compression,recordsize tank/services
+zfs allow -u twin send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank/services
 ```
 
 This supports an asynchronous cluster pattern: the active side creates snapshots and sends; the standby side receives read-only replicas; after failover the direction reverses.
@@ -112,10 +120,10 @@ Add `destroy` only when the rescue workflow really needs it.
 ## Permission Details
 
 `send:raw`
-: Send raw encrypted streams. Prefer for encrypted datasets.
+: Send raw streams only. Prefer when every dataset in the tree is encrypted.
 
 `send`
-: Send normal streams. Use for legacy systems or unencrypted-only trees.
+: Send any stream. Needed for unencrypted datasets and legacy systems.
 
 `receive:append`
 : Receive new snapshots without destructive receive rewrites. Prefer for routine backup and twin users.
@@ -127,19 +135,22 @@ Add `destroy` only when the rescue workflow really needs it.
 : Create snapshots before replication. Zelta can snapshot only when needed.
 
 `hold`
-: Place holds that prevent accidental snapshot destruction during replication workflows.
+: Hold snapshots while they are being sent. Required for incremental backups that include intermediate snapshots, which is the default. Without it, the first backup works and the next one fails.
 
 `bookmark`
-: Create bookmarks for safer and more flexible incremental replication.
+: Create bookmarks for incremental replication. Needed only with `--bookmark`.
 
 `create`
-: Create child datasets during recursive replication.
+: Create datasets. Required for every receive.
 
 `mount`
-: Set or use mount-related behavior. Zelta normally receives backup filesystems unmounted.
+: Required by ZFS for every receive, even though Zelta receives backup filesystems unmounted.
 
 `readonly`
 : Set backup targets read-only.
+
+`canmount`
+: Keep replicas from mounting automatically, and create missing parent datasets.
 
 `clone`
 : Create clones for recovery, inspection, and rotation workflows.
@@ -158,11 +169,15 @@ Add `destroy` only when the rescue workflow really needs it.
 
 ## Platform Notes
 
-| Platform | Modern grants (`send:raw`, `receive:append`, `volmode`) | Notes |
-|----------|----------------------------------------------------------|--------|
-| FreeBSD 14+ / recent OpenZFS | Usually available | Preferred baseline for least-privilege Zelta |
-| Older FreeBSD / Illumos variants | Check locally | Fall back to plain `send` / `receive` on the smallest tree |
-| Linux OpenZFS | Often available on current packages; mount delegation differs | Backups still work well unmounted; do not assume mount grants match FreeBSD |
+| Platform | `receive:append` | `send:raw` | Notes |
+|----------|------------------|------------|-------|
+| FreeBSD 15.0+ | Yes | Yes | Preferred baseline for least-privilege Zelta |
+| FreeBSD 14 | No | No | Use plain `send` / `receive` on the smallest tree |
+| Linux, OpenZFS 2.4.0+ | Yes | Yes | Non-root users cannot mount, but backups are received unmounted |
+| Linux, OpenZFS 2.3.2+ | Yes | No | Use plain `send` |
+| Older OpenZFS, Illumos | Check locally | Check locally | Use plain `send` / `receive` on the smallest tree |
+
+Run `zfs version` to see which release a host has.
 
 Always test the actual host:
 
@@ -200,6 +215,8 @@ zelta backup backup@source:tank/production backup@target:tank/backups/production
 zelta match backup@source:tank/production backup@target:tank/backups/production
 ```
 
+A dry run does not prove permissions: `zfs send -n` succeeds even with no grants. Run the backup a second time after a change on the source, because incrementals need `hold`.
+
 If dry-run succeeds but the real run fails, compare the verbose send/receive lines with `zfs allow` on both roots. Zelta usually reports a missing ZFS permission directly; if the error comes from a secondary system, also check SSH, network connectivity, holds, mount behavior, and the dataset root.
 
 ## Troubleshooting
@@ -217,8 +234,7 @@ Separate layers:
 Common causes:
 
 - Missing `receive:append` or legacy `receive` on the target.
-- Missing `create` for child datasets during recursive receive.
-- Missing property grants such as `readonly`, `compression`, `recordsize`, or `volmode`.
+- Missing `create` or `mount`. Every receive needs both.
 - Grant was applied to the wrong dataset root.
 - Expecting destructive receive behavior (`zfs receive -F` style) while only `receive:append` is granted — that is intentional. Use a separate high-trust role with plain `receive` only when rewrite is deliberate.
 
@@ -227,13 +243,14 @@ Common causes:
 Common causes:
 
 - Missing `send:raw` or legacy `send` on the source.
-- Encrypted dataset requires raw send permission (`send:raw`).
+- Only `send:raw` is granted, but the dataset is unencrypted.
 - Missing `snapshot` when Zelta needs to create a snapshot.
-- Missing `hold` or `bookmark` when those features are enabled in the job.
+- Missing `hold` on an incremental backup.
+- Missing `bookmark` when using `--bookmark`.
 
 ### `cannot mount` or mount-related failures on Linux
 
-Linux mount namespace and delegation differ from FreeBSD. Zelta normally receives backups unmounted with `canmount=noauto` and inherited mountpoints, so routine backup often does not need broad mount rights. If a workflow truly must mount as a non-root user, test on that host and prefer a rescue role over expanding the cron backup user.
+Linux mount namespace and delegation differ from FreeBSD. Zelta normally receives backups unmounted with `canmount=noauto` and inherited mountpoints, so it never mounts them, but ZFS still requires the `mount` grant to receive. If a workflow truly must mount as a non-root user, test on that host and prefer a rescue role over expanding the cron backup user.
 
 ### zvol replication fails
 
@@ -244,7 +261,7 @@ The receiver probably lacks `volmode`, or the platform does not support delegati
 Grant the relevant property permissions on the receiving root:
 
 ```sh
-zfs allow -u backup readonly,compression,recordsize,volmode tank/backups
+zfs allow -u backup readonly,canmount,compression,recordsize,volmode tank/backups
 ```
 
 ### Backup user can destroy too much

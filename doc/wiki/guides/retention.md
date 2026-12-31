@@ -139,7 +139,7 @@ Clone origins are always protected. The complete strategy combines scope filters
 Keep routine backup and retention permissions separate when possible. A backup user generally needs replication permissions, not `destroy`:
 
 ```sh
-zfs allow -u backup receive:append,create,mount,readonly tank/backups
+zfs allow -u backup receive:append,create,mount,readonly,canmount tank/backups
 ```
 
 A retention user can be granted snapshot destruction on the backup tree:
