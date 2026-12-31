@@ -1,24 +1,24 @@
 ![Zelta Logo](https://zelta.space/index/zelta-banner.svg)
-# The Zelta Backup and Recovery Suite (Go)
-*Development line: 1.3.0-dev, the planned Zelta 1.3 and successor to the Awk release*
+# The Zelta Backup and Recovery Suite
+*Version 1.3 Beta*
 
 ---
-> **Alpha.** zelta-go is pre-beta. Commands, output, and the Go API can still change without notice. For production backups, use [Zelta 1.2 (Awk)](https://github.com/bell-tower/zelta), the current stable release. When zelta-go reaches beta, it moves into the main Zelta repository as Zelta 1.3. Known differences from 1.2 are listed in [doc/COMPATIBILITY.md](doc/COMPATIBILITY.md).
+> **Beta.** Zelta 1.3 is a drop-in replacement for Zelta 1.2, rewritten in Go. It is already used in production. Zelta 1.2 commands, configuration, and defaults keep working; new features and the Go API can still change before the final release. Known differences from 1.2 are listed in [doc/COMPATIBILITY.md](doc/COMPATIBILITY.md).
 >
 > - **What's New:** Check [CHANGELOG.md](CHANGELOG.md) for the latest changes
-> - **Found a Bug?** Please [open an issue](https://github.com/bell-tower/zelta-go/issues)
-> - **Stable Release:** [Zelta 1.2 (Awk)](https://github.com/bell-tower/zelta)
+> - **Found a Bug?** Please [open an issue](https://github.com/bell-tower/zelta/issues)
+> - **Stable Release:** [Zelta 1.2 (Awk)](#stable-release-zelta-12)
 >
->&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  ![CI](https://github.com/bell-tower/zelta-go/actions/workflows/ci.yml/badge.svg)
+>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  ![CI](https://github.com/bell-tower/zelta/actions/workflows/ci.yml/badge.svg)
 ---
 
-[zelta.space](https://zelta.space) | [Documentation](https://zelta.space/docs/) | [GitHub](https://github.com/bell-tower/zelta-go)
+[zelta.space](https://zelta.space) | [Documentation](https://zelta.space/docs/) | [GitHub](https://github.com/bell-tower/zelta)
 
 **Zelta** provides bulletproof backups that meet strict compliance requirements while remaining straightforward to deploy and operate. It transforms complex backup and recovery operations into safe, auditable commands—protecting your data without requiring specialized expertise.
 
 Zelta orchestrates backup operations across any modern Unix system. It has been battle-tested in production for over six years, managing tens of millions of snapshots across thousands of systems—with zero runtime dependencies.
 
-zelta-go is a drop-in replacement for the original Awk implementation. It accepts the same commands, flags, `ZELTA_*` environment variables, `zelta.env`, and `zelta.conf`, prints the same output, and returns the same exit codes.
+Zelta 1.3 is a drop-in replacement for the original Awk implementation. It accepts the same commands, flags, `ZELTA_*` environment variables, `zelta.env`, and `zelta.conf`, prints the same output, and returns the same exit codes.
 
 > **Zelta requires ZFS.** If ZFS isn't yet part of your workflow, it's easier than ever to improve your infrastructure with ZFS and Zelta. See [Getting Started with ZFS](https://zelta.space/conf/zfs) to begin.
 
@@ -36,7 +36,7 @@ Backups are created read-only. Dangerous operations are rejected, not just disco
 Zelta runs entirely from a management host using SSH. Your backup sources and targets need only standard system tools—no agents, no daemons, no additional attack surface.
 
 ### Portable and Dependency-Free
-zelta-go is a single static binary with its manual pages built in. No package managers, no runtime dependencies, no version conflicts.
+Zelta is a single static binary with its manual pages built in. No package managers, no runtime dependencies, no version conflicts.
 
 ---
 
@@ -46,8 +46,8 @@ zelta-go is a single static binary with its manual pages built in. No package ma
 Requires Go 1.26 or newer to build.
 
 ```sh
-git clone https://github.com/bell-tower/zelta-go.git
-cd zelta-go
+git clone https://github.com/bell-tower/zelta.git
+cd zelta
 sudo ./install.sh          # or: make && sudo make install PREFIX=/usr/local
 ```
 
@@ -59,7 +59,15 @@ go install zelta.space/cmd/...@latest
 
 `install.sh` honors the same `ZELTA_BIN`, `ZELTA_SHARE`, `ZELTA_ETC`, and `ZELTA_DOC` variables as the original installer and installs into your home directory when run as a regular user. It never overwrites an existing `zelta.env` or `zelta.conf`.
 
-The one-shot installer at `zelta.space` and the FreeBSD port install the stable Awk release, not zelta-go.
+### Stable Release: Zelta 1.2
+
+The one-shot installer and the FreeBSD port install Zelta 1.2, the stable Awk release:
+
+```sh
+curl -fsSL https://zelta.space/web-install.sh | sh
+```
+
+Its source is on the [`release/1.2.0`](https://github.com/bell-tower/zelta/tree/release/1.2.0) branch and in [`contrib/zelta-awk`](contrib/zelta-awk). If your existing clone tracks `main` and you want to stay on 1.2, run `git switch release/1.2.0` before you update.
 
 ---
 
@@ -238,7 +246,7 @@ Zelta is open source under the BSD 2-Clause License and will always remain permi
 
 ### Contact
 
-We welcome questions, bug reports, and feature requests at [GitHub Issues](https://github.com/bell-tower/zelta-go/issues).
+We welcome questions, bug reports, and feature requests at [GitHub Issues](https://github.com/bell-tower/zelta/issues).
 
 For other inquiries including business questions, you can reach the Zelta team at Bell Tower via our [contact form](https://belltower.it/contact/).
 

@@ -21,6 +21,7 @@ Non-Go contributions sit alongside the Go tools with their own README.
 | Tool | What |
 |------|------|
 | [`zplan`](zplan) | Interactive `zelta prune` planner |
+| [`zelta-awk`](zelta-awk) | Zelta 1.2, the stable Awk release |
 
 `web-install.sh` (also kept under its old name, `install-from-git.sh`) is the
 `zelta.space` one-shot installer for the stable 1.2 release. It stays at this
