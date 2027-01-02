@@ -24,19 +24,20 @@ Before configuring SSH, ensure you have:
 
 ### Quick ZFS Delegation Reference
 
-For modern ZFS implementations (OpenZFS 2.2+, FreeBSD 14+):
+For OpenZFS 2.4+ and FreeBSD 15+:
 
 **On the source system:**
 ```sh
-zfs allow -u backupuser hold,send,bookmark,snapshot sink
+# If any dataset is unencrypted, use send instead of send:raw
+zfs allow -u backupuser hold,send:raw,bookmark,snapshot sink
 ```
 
 **On the target system:**
 ```sh
-zfs allow -u backupuser receive:append,create,mount,readonly,clone,rename,volmode tank/Backups
+zfs allow -u backupuser receive:append,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank/Backups
 ```
 
-**Note:** Older ZFS implementations, including most Linux distributions as of 2025, do not support the `receive:append` delegation. For these systems, you may need to grant broader `receive` permissions or use root access. Consult the [ZFS Allow Configuration](https://zelta.space/docs/conf/zfs-allow/) documentation for platform-specific guidance.
+**Note:** Older releases, including FreeBSD 14, do not support `receive:append` or `send:raw`. On these systems, grant plain `receive` and `send` on the smallest dataset tree. Consult the [ZFS Allow Configuration](https://zelta.space/docs/conf/zfs-allow/) documentation for platform-specific guidance.
 
 ## Basic SSH Key Setup
 
@@ -171,7 +172,7 @@ From the bastion, test the second hop with a dry-run send of an existing snapsho
 ssh backupuser@target 'ssh -o BatchMode=yes backupuser@source zfs send -n sink/dataset@existing'
 ```
 
-This tests the target's ability to request a send without transferring data. `ssh -J target source` instead runs the SSH client on the bastion.
+This tests the target's ability to reach the source without transferring data. It does not test ZFS permissions: `zfs send -n` succeeds even with no grants. `ssh -J target source` instead runs the SSH client on the bastion.
 
 **Test with Zelta:**
 
@@ -299,7 +300,7 @@ If you encounter issues with SSH configuration:
 1. **Test basic connectivity** first: `ssh -v backupuser@host` (verbose output helps diagnose issues)
 2. **Verify ZFS permissions**: `zfs allow dataset` shows delegated permissions
 3. **Check agent forwarding**: `ssh-add -l` should show your key on the bastion
-4. **Test the full chain**: Use `zelta match` to verify end-to-end connectivity
+4. **Test both endpoints**: `zelta match` checks the bastion's access to each side. It does not test the second hop; see [Testing the Bastion Flow](#testing-the-bastion-flow)
 
 For Zelta-specific questions, see:
 

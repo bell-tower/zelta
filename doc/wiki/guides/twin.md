@@ -80,12 +80,12 @@ The same pattern scales to more dataset groups. Keep the policy readable: twin c
 On both twin roots, delegate send and append-only receive permissions to the twin user:
 
 ```sh
-zfs allow -u twin send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,clone,rename,volmode,compression,recordsize tank
+zfs allow -u twin send:raw,receive:append,snapshot,hold,bookmark,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank
 ```
 
 Use `receive:append` rather than plain `receive` for the routine twin user when your OpenZFS version supports it. A twin user needs `clone` and `rename` for flexible recovery and rotation workflows, but that does not mean it should also be able to rewrite history with destructive receives.
 
-For encrypted datasets, prefer `send:raw` so the twin user can replicate encrypted data without permission to send decrypted streams.
+If any dataset is unencrypted, use `send` instead of `send:raw`. For encrypted datasets, prefer `send:raw` so the twin user can replicate encrypted data without permission to send decrypted streams.
 
 See [ZFS Allow Delegation](/docs/conf/zfs-allow/) for the role model and legacy platform notes.
 

@@ -154,10 +154,11 @@ Grant non-root users the minimum permissions needed for replication. See [ZFS Al
 **Quick setup:**
 ```sh
 # On source systems (as root)
+# If any dataset is unencrypted, use send instead of send:raw
 zfs allow -u backupuser send:raw,snapshot,hold,bookmark tank/data
 
 # On target systems (as root)
-zfs allow -u backupuser receive:append,create,mount,readonly,clone,rename,volmode,compression,recordsize tank/backups
+zfs allow -u backupuser receive:append,create,mount,readonly,canmount,clone,rename,volmode,compression,recordsize tank/backups
 ```
 
 ---

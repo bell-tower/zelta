@@ -45,7 +45,7 @@ By default, `zelta backup` preserves intermediate snapshots so the target keeps 
 
 ### How do encrypted datasets work?
 
-Zelta prefers raw send when appropriate so encrypted datasets stay encrypted in transit and on the backup. Grant `send:raw` (not only plain `send`) for backup users on encrypted trees. Details: [ZFS Allow Delegation](/docs/conf/zfs-allow/) and [zelta-backup(8)](/docs/man/zelta-backup/).
+Zelta prefers raw send when appropriate so encrypted datasets stay encrypted in transit and on the backup. Grant `send:raw` instead of plain `send` when every dataset in the tree is encrypted. Details: [ZFS Allow Delegation](/docs/conf/zfs-allow/) and [zelta-backup(8)](/docs/man/zelta-backup/).
 
 ### What is the difference between `zelta` and `zprune`?
 
